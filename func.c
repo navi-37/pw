@@ -2,12 +2,13 @@
 #include <stdlib.h>
 #include <time.h>
 #include <string.h>
+#include <windows.h>
 #include "func.h"
 
 int tipo_de_pw(){
     int tipo, resultado;
 
-    system("clear");
+    system("cls");
     printf("*** Generador de contraseñas ***\n\n");
     printf("Tipo de contraseña:\n");
     printf("\n1 - Simbolos, letras y numeros\n2 - Solo numeros\n3 - Solo letras\n4 - Letras y numeros\n5 - Salir\n\n");
@@ -72,21 +73,37 @@ void printpw(char password[]) {
     printf("\n%s\n", password);
 }
 
-void copyToClipboard(const char *password) {
-    
-    // verificar si xclip está instalado en el sistema
-    if (system("which xclip > /dev/null 2>&1") != 0) {
-        printf("\nError: xclip no está instalado. Instálalo con 'sudo dnf/apt install xclip'\n");
+void copyToClipboard(const char* password){
+    if (!OpenClipboard(NULL)) {
+        fprintf(stderr, "Error opening clipboard.\n");
         return;
     }
 
-    FILE *pipe = popen("xclip -selection clipboard", "w");
-    if (pipe == NULL) {
-        perror("popen");
+    HGLOBAL hMem = GlobalAlloc(GMEM_MOVEABLE, (strlen(password) + 1) * sizeof(char));
+    if (hMem == NULL) {
+        fprintf(stderr, "Error allocating memory.\n");
+        CloseClipboard();
         return;
     }
-    fprintf(pipe, "%s", password);
-    pclose(pipe);
 
-    printf("\nContraseña copiada al portapapeles.\n");
+    char* pClipboardData = (char*)GlobalLock(hMem);
+    if (pClipboardData == NULL) {
+        fprintf(stderr, "Error locking memory.\n");
+        GlobalFree(hMem);
+        CloseClipboard();
+        return;
+    }
+
+    strcpy(pClipboardData, password);
+    GlobalUnlock(hMem);
+
+    EmptyClipboard();
+    SetClipboardData(CF_TEXT, hMem);
+
+    CloseClipboard();
+    printf("\n\nPw copiada prro\n");
+    printf("\nIngresar cualquier caracter para continuar\n\n");
+    fflush(stdin);
+    char cont;
+    scanf("%c", &cont);
 }
